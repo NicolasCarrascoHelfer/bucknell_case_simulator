@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bucknell Cable TV Decision Simulator</title>
+<meta name="description" content="Interactive decision-analysis simulator for Bucknell University's cable television delivery decision (2004) and today's alternatives.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Bucknell Cable TV Decision Simulator</h1>
+      <p class="sub">SIE 522 · Group 4 · Interactive companion to the decision analysis of Willoughby &amp; Zappe (2017)</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Decision era">
+      <button role="tab" id="tab-2004" aria-selected="true" data-view="decision-2004">The 2004 decision</button>
+      <button role="tab" id="tab-today" aria-selected="false" data-view="today">The decision today</button>
+    </div>
+  </header>
+
+  <!-- ===================== 2004 ===================== -->
+  <section id="view-2004" class="grid" aria-labelledby="tab-2004">
+    <div class="panel">
+      <div class="group">
+        <h2>Model structure</h2>
+        <div class="seg" role="group" aria-label="Model">
+          <button id="m-paper" aria-pressed="false">Paper's model</button>
+          <button id="m-ref" aria-pressed="true">Reformulated</button>
+        </div>
+        <p class="hint" id="model-hint"></p>
+      </div>
+      <div class="group">
+        <h2>Data network</h2>
+        <div class="ctl"><label for="psDN">P(successful installation) <output id="o-psDN"></output></label><input type="range" id="psDN" min="0" max="1" step="0.01" value="0.60"></div>
+        <div class="ctl"><label for="poDN">P(obsolescence | success) <output id="o-poDN"></output></label><input type="range" id="poDN" min="0" max="1" step="0.01" value="0.20"></div>
+        <div class="ctl"><label for="cDN">Installation cost (× paper) <output id="o-cDN"></output></label><input type="range" id="cDN" min="0.1" max="6" step="0.05" value="1"></div>
+      </div>
+      <div class="group">
+        <h2>Rivals and penalties</h2>
+        <div class="ctl"><label for="psWEB">Web TV P(successful installation) <output id="o-psWEB"></output></label><input type="range" id="psWEB" min="0" max="1" step="0.01" value="0.10"></div>
+        <div class="ctl"><label for="poUTP">UTP P(obsolescence | success) <output id="o-poUTP"></output></label><input type="range" id="poUTP" min="0" max="1" step="0.01" value="0.80"></div>
+        <div class="ctl"><label for="obs">Obsolescence cost ($M) <output id="o-obs"></output></label><input type="range" id="obs" min="0" max="5" step="0.05" value="2"></div>
+        <div class="ctl" id="pen-ctl"><label for="pen">Extra penalty after a failure ($M) <output id="o-pen"></output></label><input type="range" id="pen" min="0" max="3" step="0.05" value="0"></div>
+      </div>
+      <div class="group">
+        <h2>Pilot study (70 rooms)</h2>
+        <div class="ctl"><label for="pa">P(pilot OK | full install succeeds) <output id="o-pa"></output></label><input type="range" id="pa" min="0.5" max="1" step="0.01" value="0.90"></div>
+        <div class="ctl"><label for="pb">P(pilot OK | full install fails) <output id="o-pb"></output></label><input type="range" id="pb" min="0" max="0.5" step="0.01" value="0.20"></div>
+        <button class="reset" id="reset-2004" type="button">Reset to the paper's values</button>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="kpis">
+        <div class="kpi"><div class="k">Recommended alternative</div><div class="pill" id="k-best"></div><div class="d" id="k-bestv"></div></div>
+        <div class="kpi"><div class="k">Break-even P(success), data network</div><div class="v" id="k-be"></div><div class="d" id="k-bed"></div></div>
+        <div class="kpi"><div class="k">EVPI: knowing the data network outcome</div><div class="v" id="k-evpi"></div><div class="d">Most you should pay for perfect information</div></div>
+        <div class="kpi"><div class="k">EVII: value of the pilot</div><div class="v" id="k-evii"></div><div class="d" id="k-eviid"></div></div>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h2>Expected cost by alternative ($M)</h2>
+          <div class="bars" id="bars-2004"></div>
+          <p class="axis-note">Bar scale fixed at 0–5 $M so changes are comparable. Lower is better.</p>
+          <h2 style="margin-top:18px">Data network branch</h2>
+          <div class="bars" id="dn-branch"></div>
+        </div>
+        <div class="panel">
+          <div class="row-head">
+            <h2>Strategy region</h2>
+            <div class="head-actions">
+            <button class="dl" type="button" id="dl-region">Download PNG</button>
+            <select id="region-y" aria-label="Vertical axis of the strategy region">
+              <option value="pen">y: extra failure penalty</option>
+              <option value="psWEB">y: Web TV P(success)</option>
+              <option value="cDN">y: data network cost (× paper)</option>
+            </select>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="region" width="560" height="420" aria-label="Strategy region chart"></canvas><div class="tip" id="tip-region"></div></div>
+          <div class="legend" id="legend-2004"></div>
+        </div>
+      </div>
+      <p class="note">Paper's model: a failed installation costs $2.5M ($3.5M for Web TV); a successful one costs the installation (s·C, s = $1.2M per scaled unit, calibrated to reproduce the paper's Table 3) plus $2.0M if the technology becomes obsolete. Reformulated model: a failed installation is written off and followed by the cheapest proven technology (original-model expected cost), plus any extra penalty. Base case values reproduce the Excel and Python models exactly.</p>
+    </div>
+  </section>
+
+  <!-- ===================== TODAY ===================== -->
+  <section id="view-today" class="grid" aria-labelledby="tab-today" hidden>
+    <div class="panel">
+      <div class="group">
+        <h2>Demand and campus</h2>
+        <div class="ctl"><label for="adopt">Adoption: residents using the service <output id="o-adopt"></output></label><input type="range" id="adopt" min="0" max="0.8" step="0.001" value="0.267"></div>
+        <p class="hint">Observed: UF &lt;12%, Western Washington 14%, Houston &lt;20%, early Xfinity On Campus ≈50%.</p>
+        <div class="ctl"><label for="nres">Residents in university housing <output id="o-nres"></output></label><input type="range" id="nres" min="1000" max="5000" step="100" value="3000"></div>
+      </div>
+      <div class="group">
+        <h2>Prices and contract</h2>
+        <div class="ctl"><label for="p6">A6 price per bed per month <output id="o-p6"></output></label><input type="range" id="p6" min="5" max="20" step="0.5" value="10"></div>
+        <div class="ctl"><label for="sub">A9 subsidy per opted-in resident per month <output id="o-sub"></output></label><input type="range" id="sub" min="10" max="55" step="0.5" value="27.5"></div>
+        <div class="ctl"><label for="horizon">Horizon (years) <output id="o-horizon"></output></label><input type="range" id="horizon" min="1" max="10" step="1" value="5"></div>
+        <div class="ctl"><label for="rate">Discount rate <output id="o-rate"></output></label><input type="range" id="rate" min="0.01" max="0.12" step="0.005" value="0.05"></div>
+      </div>
+      <div class="group">
+        <h2>What the university values</h2>
+        <p class="hint">Relative importance; normalized to weights that sum to 100%.</p>
+        <div class="ctl"><label for="wc">Cost <output id="o-wc"></output></label><input type="range" id="wc" min="0" max="100" step="0.25" value="31.25"></div>
+        <div class="ctl"><label for="ws">Student value (access, content, equity) <output id="o-ws"></output></label><input type="range" id="ws" min="0" max="100" step="0.25" value="50"></div>
+        <div class="ctl"><label for="wi">Institutional (campus channel, contract risk) <output id="o-wi"></output></label><input type="range" id="wi" min="0" max="100" step="0.25" value="18.75"></div>
+        <button class="reset" id="reset-today" type="button">Reset to the team's base case</button>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="kpis">
+        <div class="kpi"><div class="k">Preferred overall (multiattribute)</div><div class="pill" id="t-best"></div><div class="d" id="t-bestv"></div></div>
+        <div class="kpi"><div class="k">Cheaper way to offer in-room TV</div><div class="pill" id="t-inroom"></div><div class="d" id="t-inroomd"></div></div>
+        <div class="kpi"><div class="k">Break-even adoption (A6 vs A9)</div><div class="v" id="t-be"></div><div class="d">Below it, paying per user beats paying per bed</div></div>
+        <div class="kpi"><div class="k">A6 cost per active user-year</div><div class="v" id="t-cpu"></div><div class="d" id="t-cpud"></div></div>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h2>Present value of cost over the horizon</h2>
+          <div class="bars" id="bars-cost"></div>
+          <h2 style="margin-top:18px">Overall utility (0–1, higher is better)</h2>
+          <div class="bars" id="bars-util"></div>
+        </div>
+        <div class="panel">
+          <div class="row-head"><h2>Preferred option across every weighting</h2><button class="dl" type="button" id="dl-tern">Download PNG</button></div>
+          <div class="canvas-wrap"><canvas id="ternary" width="560" height="500" aria-label="Weight-space map"></canvas><div class="tip" id="tip-tern"></div></div>
+          <div class="legend" id="legend-today"></div>
+        </div>
+      </div>
+      <p class="note">A0 status quo (no university TV) · A6 managed campus streaming, per-bed contract · A7 self-hosted campus IPTV (carries the campus channel) · A8 TV in common areas, residents stream on own devices (Bucknell's current policy) · A9 opt-in subsidy of a commercial plan · A10 A8 plus a licensed on-demand library. Prices: UF and UW–Madison contract data, YouTube TV 2026 list prices; other figures are labelled team assumptions in the Excel model (sheet 9_Today).</p>
+    </div>
+  </section>
+  <footer>
+    <span>SIE 522 Term Project · Group 4 (N. Carrasco Helfer, S. Rebaza Rueda)</span>
+    <span>Base paper: Willoughby, K., &amp; Zappe, C. (2017). Journal of Modelling in Management, 12(2), 291–302.</span>
+    <span>Model verified against the group's Excel workbook and Python notebook.</span>
+  </footer>
+</div>
+
+<script src="assets/model.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

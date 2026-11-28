@@ -1,0 +1,12 @@
+{
+  "name": "bucknell-cable-tv-simulator",
+  "version": "1.0.0",
+  "description": "Interactive decision-analysis simulator for the Bucknell cable TV decision (SIE 522, Group 4)",
+  "private": true,
+  "scripts": {
+    "test": "node tests/model.test.js",
+    "build": "node scripts/build-standalone.js",
+    "serve": "python3 -m http.server 8000"
+  },
+  "license": "UNLICENSED"
+}
